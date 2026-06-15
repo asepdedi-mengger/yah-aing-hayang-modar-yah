@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kucing Loncat - Offline Game</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #f7f7f7;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        #score-board {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #555;
+        }
+        /* Area Permainan */
+        #game-box {
+            width: 600px;
+            height: 200px;
+            border-bottom: 3px solid #333;
+            position: relative;
+            background-color: #fff;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        /* Karakter Kucing (Simbol Teks/Emoji agar simpel tanpa gambar luar) */
+        #cat {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            bottom: 0;
+            left: 50px;
+            font-size: 30px;
+            line-height: 40px;
+            text-align: center;
+        }
+        /* Efek Animasi Loncat */
+        .jump {
+            animation: jumpAnimation 0.5s linear;
+        }
+        @keyframes jumpAnimation {
+            0% { bottom: 0; }
+            50% { bottom: 100px; }
+            100% { bottom: 0; }
+        }
+        /* Rintangan (Anjing/Tikus/Kaktus) */
+        #obstacle {
+            width: 30px;
+            height: 40px;
+            position: absolute;
+            bottom: 0;
+            left: 600px;
+            font-size: 25px;
+            line-height: 40px;
+            text-align: center;
+        }
+        /* Pesan Game Over */
+        #game-over-text {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: red;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Kucing Loncat 🐈</h1>
+    <div id="score-board">Score: <span id="score">0</span></div>
+
+    <div id="game-box">
+        <div id="cat">🐈</div>
+        <div id="obstacle">📦</div>
+        <div id="game-over-text">
+            GAME OVER<br>
+            <span style="font-size: 14px; color: #666;">Tekan Spasi / Ketuk Layar untuk Restart</span>
+        </div>
+    </div>
+
+    <p style="margin-top: 15px; color: #888;">Tekan **Tombol Spasi** atau **Klik Layar** untuk Meloncat</p>
+
+    <script>
+        const cat = document.getElementById("cat");
+        const obstacle = document.getElementById("obstacle");
+        const scoreDisplay = document.getElementById("score");
+        const gameOverText = document.getElementById("game-over-text");
+
+        let score = 0;
+        let isAlive = true;
+        let obstacleSpeed = 4; // Kecepatan awal rintangan
+        let obstaclePosition = 600;
+
+        // Array emoji rintangan biar bervariasi
+        const obstacleEmojis = ["📦", "🐕", "🌵", "🦀"];
+
+        // Fungsi Loncat
+        function jump() {
+            if (!cat.classList.contains("jump") && isAlive) {
+                cat.classList.add("jump");
+                setTimeout(function () {
+                    cat.classList.remove("jump");
+                }, 500); // Durasi loncatan (0.5 detik)
+            }
+        }
+
+        // Jalankan rintangan & Hitung Score
+        function moveObstacle() {
+            if (!isAlive) return;
+
+            obstaclePosition -= obstacleSpeed;
+            
+            // Jika rintangan keluar layar sebelah kiri
+            if (obstaclePosition < -30) {
+                obstaclePosition = 600; // Reset ke kanan
+                score++;
+                scoreDisplay.innerText = score;
+                
+                // Ganti emoji rintangan secara acak
+                const randomEmoji = obstacleEmojis[Math.floor(Math.random() * obstacleEmojis.length)];
+                obstacle.innerText = randomEmoji;
+
+                // Naikkan kecepatan perlahan setiap score bertambah
+                if (score % 5 === 0) {
+                    obstacleSpeed += 0.5;
+                }
+            }
+            
+            obstacle.style.left = obstaclePosition + "px";
+
+            // Cek Tabrakan (Collision Detection)
+            let catBottom = parseInt(window.getComputedStyle(cat).getPropertyValue("bottom"));
+            
+            // Logika jika posisi horizontal dan vertikal bertabrakan
+            if (obstaclePosition > 50 && obstaclePosition < 90 && catBottom <= 40) {
+                // Game Over
+                isAlive = false;
+                gameOverText.style.display = "block";
+                obstaclePosition = 600;
+            }
+
+            requestAnimationFrame(moveObstacle);
+        }
+
+        // Restart Game
+        function restartGame() {
+            score = 0;
+            obstacleSpeed = 4;
+            obstaclePosition = 600;
+            isAlive = true;
+            scoreDisplay.innerText = score;
+            gameOverText.style.display = "none";
+            moveObstacle();
+        }
+
+        // Kontrol Input (Keyboard & Touch/Mouse)
+        document.addEventListener("keydown", function (event) {
+            if (event.code === "Space") {
+                if (isAlive) {
+                    jump();
+                } else {
+                    restartGame();
+                }
+            }
+        });
+
+        document.addEventListener("touchstart", function () {
+            if (isAlive) {
+                jump();
+            } else {
+                restartGame();
+            }
+        });
+
+        // Mulai game pertama kali
+        moveObstacle();
+    </script>
+</body>
+</html>
